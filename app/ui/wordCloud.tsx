@@ -34,11 +34,11 @@ export default function WordCloud({ clusters, setArticles }: {
     const wordRef = useRef<Word>(null);
 
     const [addedWords, updateAddedWords] = useState<Word[]>([]);
-    const [size, setSize] = useState(new Vec2(0, 0));
-    const [cellSize, setCellSize] = useState(initialCellSize) 
+    const [size, setSize] = useState(new Vec2(0, 0)); //size of canvas element in pixels
+    const [cellSize, setCellSize] = useState(initialCellSize) //size of cells in grid in pixels
 
     const h = new Helpers();
-    h.setSizes(size, cellSize);
+    h.setSizes(size, cellSize); //calculates and holds grid size/information and helper functions
     const dh = new DebugHelpers();
     dh.setSizes(cellSize, h.gridSize);
 
@@ -56,7 +56,8 @@ export default function WordCloud({ clusters, setArticles }: {
         let firstWord = preProcessedWords[0];
 
         if (firstWord && firstWord.cellSize.x > h.gridSize.x) {
-            const adjustCellSize = Math.floor(size.x / firstWord.cellSize.x) - 1
+            const adjustCellSize = Math.floor(size.x / firstWord.cellSize.x)
+            console.log("firstword cellsize: %d, canvas size: %d, adjusted cellsize: %d", firstWord.cellSize.x, size.x, adjustCellSize)
             h.setSizes(size, adjustCellSize);
             dh.setSizes(adjustCellSize, h.gridSize);
             h.remakeWord(firstWord);
@@ -302,10 +303,11 @@ function addWord(word: Word, angle: number, h: Helpers, dh?: DebugHelpers, canva
 function squeeze(words: Word[], h: Helpers): [boolean, Word[]] {
     const min = 0.45;
     const max = 0.6;
-    const minLimit = 0.2;
     const maxLimit = 3;
+    const maxFlatten = 0.5;
 
     const highest = words[0].frequencyCategory;
+    console.log("highest cells: %d, gridsize: %d", words[0].cellSize.x, h.gridSize.x)
     const lowest = words[words.length-1].frequencyCategory;
     
     const area = words.reduce((a, word) => a + (word.cellSize.x * word.cellSize.y), 0);
@@ -316,14 +318,18 @@ function squeeze(words: Word[], h: Helpers): [boolean, Word[]] {
     //console.log("area: %d, grid area: %d, ratio: %d", area, gridArea, r)
 
     //want to be roughly between 50% and 70%, but give up if too big or small
-    if (r>=min && r<=max || r<=minLimit || r>=maxLimit){ return [true, words]; } 
+    if (r>=min && r<=max || r>=maxLimit){ return [true, words]; } 
     
-    const dir = r<min; //1 = bring up smaller words, 0 = bring down
+    const grow = r<min; //1 = bring up smaller words, 0 = bring down
+
+    if(grow){
+        if (lowest / highest >= maxFlatten) return [true, words];
+    }
 
     words.forEach((word)=>{
         const range  = highest - lowest;
         const position = word.frequencyCategory-lowest;
-        const adjustedValue  = (dir? position +  (range - position) * 0.05 : position * 0.95) + lowest;
+        const adjustedValue  = (grow? position +  (range - position) * 0.05 : position * 0.95) + lowest;
         h.remakeWord(word, undefined, adjustedValue)
     })
 

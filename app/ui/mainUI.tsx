@@ -17,15 +17,15 @@ export default function MainUI({clusters}: {clusters: [string, number, article[]
             <div className="px-5 py-5 flex flex-col w-full
             max-md:flex-1 max-md:min-h-0
             md:h-full md:w-4/5">
-                <h1 className={`${SS4.className} text-[50px] opacity-50 md:text-[100px] `}>World Cloud</h1>
+                <h1 className={`${SS4.className} text-title text-[50px] opacity-67 md:text-[100px] `}>World Cloud</h1>
                 <div className="relative min-h-0 flex flex-col flex-1 overflow-hidden">
                     <WordCloud clusters={clusters} setArticles={setArticles}/>
                 </div>
             </div>
             <div className="py-1 flex flex-col
-            max-md:border-t-2 max-md:border-t-blue-200/50 
-            md:h-full md:w-1/5 md:border-l-2 md:border-l-blue-200/50 md:py-3">
-                <div className="pb-1 border-b-2 border-b-blue-200/50 flex items-center gap-3 md:pb-3">
+            max-md:border-t-2 max-md:border-t-border 
+            md:h-full md:w-1/5 md:border-l-2 md:border-l-border md:py-3">
+                <div className="pb-1 border-b-2 border-b-border flex items-center gap-3 md:pb-3">
                     <Toggle checked={on} onChange={setOn}/>
                 </div>
                 <div className="px-5 w-full flex 

@@ -1,6 +1,7 @@
 import { Word } from '@/app/lib/classes/word';
 import { Vec4, Direction, SideTests, article } from '@/app/lib/types';
 import Vec2 from 'victor'
+import { WF } from '@/app/ui/fonts';
 
 
 export class Helpers {
@@ -161,7 +162,7 @@ export class Helpers {
      */
     makeWord(content: string, value: number, articles: article[], selected?: boolean, current?: boolean): Word {
         const fontSize = (value * this.cellSize);
-        const wordSize = this.measureWord(content, fontSize.toString() + 'px Arial')
+        const wordSize = this.measureWord(content, `300 ${fontSize}px ${WF.style.fontFamily}`)
         const cells = new Vec2(Math.ceil(wordSize.x / this.cellSize), Math.ceil(wordSize.y / this.cellSize))
         const center = new Vec2(Math.floor(this.gridSize.x / 2) - this.gridSize.x % 2, Math.floor(this.gridSize.y / 2) - this.gridSize.y % 2)
 
@@ -170,10 +171,15 @@ export class Helpers {
         word.current = current ?? false;
         return word;
     }
-
+    /**
+     * recalculate word dimensions without making a new one
+     * @param word the word to remake
+     * @param content the new content of the word
+     * @param value the new size of the word
+     */
     remakeWord(word: Word, content?: string, value?: number){
         const fontSize = value? value * this.cellSize : word.frequencyCategory * this.cellSize;
-        const wordSize = content? this.measureWord(content, fontSize.toString() + 'px Arial') : this.measureWord(word.content, fontSize.toString() + 'px Arial')
+        const wordSize = content? this.measureWord(content, `300 ${fontSize}px ${WF.style.fontFamily}`) : this.measureWord(word.content, `300 ${fontSize}px ${WF.style.fontFamily}`)
         const cells = new Vec2(Math.ceil(wordSize.x / this.cellSize), Math.ceil(wordSize.y / this.cellSize))
         const center = new Vec2(Math.floor(this.gridSize.x / 2) - this.gridSize.x % 2, Math.floor(this.gridSize.y / 2) - this.gridSize.y % 2)
         
@@ -187,7 +193,7 @@ export class Helpers {
      * @returns 
      */
     measureWord(text: string, font: string): Vec2 {
-        if (typeof OffscreenCanvas === 'undefined') return new Vec2(0,0); // SSR or unsupported
+        if (typeof OffscreenCanvas === 'undefined') return new Vec2(0,0);
         const canvas = new OffscreenCanvas(0, 0);
         const ctx = canvas.getContext('2d');
         if (!ctx) return new Vec2(0, 0);

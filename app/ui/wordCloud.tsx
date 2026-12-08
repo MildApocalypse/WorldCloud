@@ -6,6 +6,7 @@ import Vec2 from 'victor';
 import { Helpers } from '@/app/lib/classes/helpers';
 import { DebugHelpers } from '@/app/lib/classes/debugHelpers';
 import { article } from '../lib/types';
+import { WF } from './fonts';
 import clsx from "clsx";
 
 const maxSizeCategories = 11;   //the divisions of size for each word
@@ -16,8 +17,8 @@ const debug = process.env.NEXT_PUBLIC_DEBUG === 'true';
 const stepDebug = process.env.NEXT_PUBLIC_STEPDEBUG === 'true';
 
 export default function WordCloud({ clusters, setArticles }: {
-     clusters: Array<[string, number, article[]]>
-     setArticles: (articles: article[]) => void; 
+    clusters: Array<[string, number, article[]]>
+    setArticles: (articles: article[]) => void;
 }) {
     if (clusters.length === 0) {
         throw new Error("No data sent to cloud builder.");
@@ -44,8 +45,8 @@ export default function WordCloud({ clusters, setArticles }: {
 
     const sorted = clusters.sort((a, b) => (b[1] - a[1]));
     const highest = sorted[0][1];
-    const sizeCategories = Math.min(highest+1, maxSizeCategories)
-    const wordList: [string, number, article[]][] = sorted.map(([key, value, articles]) => [key, Math.pow((value / highest),1.25) * sizeCategories + 0.7, articles]);
+    const sizeCategories = Math.min(highest + 1, maxSizeCategories)
+    const wordList: [string, number, article[]][] = sorted.map(([key, value, articles]) => [key, Math.pow((value / highest), 1.25) * sizeCategories + 0.7, articles]);
 
     function makeWordCloud(words: Word[]): Word[] {
         //need to form words before grid size is adjusted
@@ -67,20 +68,20 @@ export default function WordCloud({ clusters, setArticles }: {
 
         let wordPool: Word[] = [];
         wordPool.push(firstWord);
-        
+
         preProcessedWords.slice(1).forEach((word) => {
             h.remakeWord(word)
-            if (word.current){wordRef.current = word}
+            if (word.current) { wordRef.current = word }
             const fitted = h.fitWord(word);
 
-            if(fitted) wordPool.push(word)
+            if (fitted) wordPool.push(word)
         })
-        
+
         let attempts = 0;
-        while(attempts<50){
+        while (attempts < 50) {
             attempts++
             const resize = squeeze(wordPool, h)
-            if(resize[0]) break;
+            if (resize[0]) break;
             wordPool = resize[1];
         }
 
@@ -90,9 +91,9 @@ export default function WordCloud({ clusters, setArticles }: {
         gridRef.current = h.grid
 
         firstWord.added = true;
-        if(firstWord.current){wordRef.current = firstWord}
+        if (firstWord.current) { wordRef.current = firstWord }
 
-        
+
         if (!stepDebug) {
             let angle = 0;
             let alternate = false;
@@ -101,8 +102,8 @@ export default function WordCloud({ clusters, setArticles }: {
                 let attemptAngle = angle
 
                 while (attemptAngle - angle < 2 * Math.PI) {
-                    word.added = addWord(word, alternate? attemptAngle : attemptAngle+Math.PI, h)
-                    if(word.current){wordRef.current = word}
+                    word.added = addWord(word, alternate ? attemptAngle : attemptAngle + Math.PI, h)
+                    if (word.current) { wordRef.current = word }
                     if (word.added) {
                         break;
                     }
@@ -147,7 +148,7 @@ export default function WordCloud({ clusters, setArticles }: {
     function handleWordClick(word: Word) {
         word.current = true;
         word.selected = true;
-        if(wordRef.current){
+        if (wordRef.current) {
             wordRef.current.current = false;
         }
         wordRef.current = word;
@@ -168,7 +169,7 @@ export default function WordCloud({ clusters, setArticles }: {
             }, 100);
         });
         observer.observe(canvas);
-
+        
         return () => observer.disconnect();
     }, [])
 
@@ -178,7 +179,7 @@ export default function WordCloud({ clusters, setArticles }: {
 
         let words: Word[] = []
 
-        if(!addedWordsRef.current.length){
+        if (!addedWordsRef.current.length) {
             wordList.forEach(([content, value, articles]) => {
                 words.push(h.makeWord(content, value, articles));
             });
@@ -186,7 +187,7 @@ export default function WordCloud({ clusters, setArticles }: {
             words[0].selected = true;
             setArticles(words[0].articles)
         }
-        else{
+        else {
             words = addedWordsRef.current
         }
 
@@ -197,7 +198,7 @@ export default function WordCloud({ clusters, setArticles }: {
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas || size.x === 0) return;
-        
+
         if (debug) {
             canvas.width = h.elementSize.x;
             canvas.height = h.elementSize.y;
@@ -241,30 +242,32 @@ function WordCloudHTML({ words, width, height, h, handleClick }: {
         return new Vec2(x, y);
     }
     return (<>
-        {words.map((word) => {
-            if(word.added){
-                const position = convert(word);
-                return (
-
-                    <button 
+        {words.map((word, i) => {
+            const position = convert(word);
+            return (
+                <div key={word.content}
+                    className={clsx('word-fade')}
+                    style={{ animationDelay: `${i * 20}ms`, visibility: word.added ? 'visible' : 'hidden' }}>
+                    <button
                         onClick={() => handleClick(word)}
-                        key={word.content} 
                         style={{
                             position: 'absolute', left: position.x, top: height - position.y,
-                            font: (word.frequencyCategory * h.cellSize).toString() + 'px Arial'
+                            fontSize: word.frequencyCategory * h.cellSize
                         }}
                         className={clsx(
-                            'hover:underline overflow-hidden text-nowrap',
+                            WF.className,
+                            `hover:underline overflow-hidden text-nowrap`,
                             word.selected && 'opacity-50',
-                            word.current && 'opacity-100 underline'
+                            word.current && 'opacity-100 underline',
                         )}>
 
                         {word.content}
 
                     </button>
-                )
-            }
-        })}
+                </div>
+            )
+        }
+        )}
     </>)
 }
 
@@ -308,28 +311,28 @@ function squeeze(words: Word[], h: Helpers): [boolean, Word[]] {
 
     const highest = words[0].frequencyCategory;
     console.log("highest cells: %d, gridsize: %d", words[0].cellSize.x, h.gridSize.x)
-    const lowest = words[words.length-1].frequencyCategory;
-    
+    const lowest = words[words.length - 1].frequencyCategory;
+
     const area = words.reduce((a, word) => a + (word.cellSize.x * word.cellSize.y), 0);
     const gridArea = h.gridSize.x * h.gridSize.y;
-    
-    const r = area/gridArea //percentage of canvas area covered by current word list
+
+    const r = area / gridArea //percentage of canvas area covered by current word list
 
     //console.log("area: %d, grid area: %d, ratio: %d", area, gridArea, r)
 
     //want to be roughly between 50% and 70%, but give up if too big or small
-    if (r>=min && r<=max || r>=maxLimit){ return [true, words]; } 
-    
-    const grow = r<min; //1 = bring up smaller words, 0 = bring down
+    if (r >= min && r <= max || r >= maxLimit) { return [true, words]; }
 
-    if(grow){
+    const grow = r < min; //1 = bring up smaller words, 0 = bring down
+
+    if (grow) {
         if (lowest / highest >= maxFlatten) return [true, words];
     }
 
-    words.forEach((word)=>{
-        const range  = highest - lowest;
-        const position = word.frequencyCategory-lowest;
-        const adjustedValue  = (grow? position +  (range - position) * 0.05 : position * 0.95) + lowest;
+    words.forEach((word) => {
+        const range = highest - lowest;
+        const position = word.frequencyCategory - lowest;
+        const adjustedValue = (grow ? position + (range - position) * 0.05 : position * 0.95) + lowest;
         h.remakeWord(word, undefined, adjustedValue)
     })
 

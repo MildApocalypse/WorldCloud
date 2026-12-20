@@ -2,19 +2,25 @@ import { Word } from '@/app/lib/classes/word';
 import { Vec4, Direction, SideTests, article } from '@/app/lib/types';
 import Vec2 from 'victor'
 import { WF } from '@/app/ui/fonts';
+import { decorLine } from './decorline';
 
+const WFSize = 300;
 
 export class Helpers {
     grid: Array<Array<Word | number>>
     gridSize: Vec2;
     elementSize: Vec2;
     cellSize: number
+    horizontalLineFalloff: number
+    verticalLineFalloff: number
 
     constructor() {
         this.gridSize = new Vec2(0, 0);
         this.elementSize = new Vec2(0, 0);
         this.cellSize = 0;
         this.grid = [];
+        this.horizontalLineFalloff = 5;
+        this.verticalLineFalloff = 1;
     }
 
     setSizes(size: Vec2, cellSize: number) {
@@ -162,7 +168,7 @@ export class Helpers {
      */
     makeWord(content: string, value: number, articles: article[], selected?: boolean, current?: boolean): Word {
         const fontSize = (value * this.cellSize);
-        const wordSize = this.measureWord(content, `300 ${fontSize}px ${WF.style.fontFamily}`)
+        const wordSize = this.measureWord(content, `${WFSize} ${fontSize}px ${WF.style.fontFamily}`)
         const cells = new Vec2(Math.ceil(wordSize.x / this.cellSize), Math.ceil(wordSize.y / this.cellSize))
         const center = new Vec2(Math.floor(this.gridSize.x / 2) - this.gridSize.x % 2, Math.floor(this.gridSize.y / 2) - this.gridSize.y % 2)
 
@@ -179,7 +185,7 @@ export class Helpers {
      */
     remakeWord(word: Word, content?: string, value?: number){
         const fontSize = value? value * this.cellSize : word.frequencyCategory * this.cellSize;
-        const wordSize = content? this.measureWord(content, `300 ${fontSize}px ${WF.style.fontFamily}`) : this.measureWord(word.content, `300 ${fontSize}px ${WF.style.fontFamily}`)
+        const wordSize = content? this.measureWord(content, `${WFSize} ${fontSize}px ${WF.style.fontFamily}`) : this.measureWord(word.content, `${WFSize} ${fontSize}px ${WF.style.fontFamily}`)
         const cells = new Vec2(Math.ceil(wordSize.x / this.cellSize), Math.ceil(wordSize.y / this.cellSize))
         const center = new Vec2(Math.floor(this.gridSize.x / 2) - this.gridSize.x % 2, Math.floor(this.gridSize.y / 2) - this.gridSize.y % 2)
         
@@ -258,7 +264,10 @@ export class Helpers {
         }
         return hits;
     }
-
+    /**
+     * set the cells of the grid at the location of the word to point to the given word
+     * @param word 
+     */
     fillGrid(word: Word) {
         for (let i = 0; i < word.cellSize.x; ++i) {
             for (let j = 0; j < word.cellSize.y; ++j) {
@@ -268,5 +277,67 @@ export class Helpers {
                 this.grid[x][this.gridSize.y - y - 1] = word; //want 0,0 to be bottom left for ease of use
             }
         }
+    }
+    /**
+     * build the decorative lines around each word in the word cloud. 
+     * the calculated lines for each word are stored in the corresponding 
+     * word object. only currently added words are calculated.
+     * @param words the word cloud
+     */
+    buildLines(words: Word[]){
+
+        const addedWords = words.filter((word)=> {return word.added})
+        const sortedWords = addedWords.sort((a,b)=> {return a.location.y - b.location.y})
+        const highest = sortedWords[sortedWords.length-1].ySpan[1];
+        const lowest = sortedWords[0].ySpan[0];
+
+        sortedWords.forEach((word)=>{
+            word.lines = [];
+            if(word.ySpan[0] !== lowest){
+                const line: decorLine = new decorLine(new Vec2(word.xSpan[0], word.ySpan[0]), new Vec2(word.xSpan[1]+1, word.ySpan[0]), true)
+                const f = this.checkLineCollision([line.start, line.end], this.horizontalLineFalloff)
+                line.addFalloff(f)
+                word.lines.push(line)
+            }
+            else{
+                word.lines.push(new decorLine(new Vec2(word.xSpan[0], word.ySpan[0]), new Vec2(word.xSpan[0], word.ySpan[1]+1), false, this.verticalLineFalloff, 0))
+                word.lines.push(new decorLine(new Vec2(word.xSpan[1]+1, word.ySpan[0]), new Vec2(word.xSpan[1]+1, word.ySpan[1]+1), false, this.verticalLineFalloff, 0))
+            }
+            if(word.ySpan[1] !== highest){
+                const line: decorLine = new decorLine(new Vec2(word.xSpan[0], word.ySpan[1]+1), new Vec2(word.xSpan[1]+1, word.ySpan[1]+1), true)
+                const f = this.checkLineCollision([line.start, line.end], this.horizontalLineFalloff)
+                line.addFalloff(f)
+                word.lines.push(line)
+            }
+            else{
+                word.lines.push(new decorLine(new Vec2(word.xSpan[0], word.ySpan[0]), new Vec2(word.xSpan[0], word.ySpan[1]+1), false, 0, this.verticalLineFalloff))
+                word.lines.push(new decorLine(new Vec2(word.xSpan[1]+1, word.ySpan[0]), new Vec2(word.xSpan[1]+1, word.ySpan[1]+1), false, 0, this.verticalLineFalloff))
+            }
+
+            if(word.ySpan[1] !== highest && word.ySpan[0] !== lowest){
+                word.lines.push(new decorLine(new Vec2(word.xSpan[0], word.ySpan[0]), new Vec2(word.xSpan[0], word.ySpan[1]+1), false))
+                word.lines.push(new decorLine(new Vec2(word.xSpan[1]+1, word.ySpan[0]), new Vec2(word.xSpan[1]+1, word.ySpan[1]+1), false))
+            }
+        }) 
+    }
+
+    checkLineCollision(line: [Vec2, Vec2], falloff: number): [number, number]{
+        let left = 0;
+        let right = 0;
+        let countLeft = true;
+        let countRight = true;
+        for(let i = 0; i <= falloff; ++i){
+            if(this.isOccupied(line[0].x-1-left, line[0].y)) countLeft = false;    
+            if(countLeft) ++left;
+
+            if(this.isOccupied(line[1].x+right, line[1].y)) countRight = false;
+            if(countRight) ++right;
+        }
+        return [left, right]
+    }
+
+    isOccupied(x: number, y:number): boolean{
+        const cell = this.grid[x]?.[this.gridSize.y-1-y];
+        return typeof(cell)==="object";
     }
 }

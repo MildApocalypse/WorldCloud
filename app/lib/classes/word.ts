@@ -13,6 +13,7 @@ export class Word{
     selected: boolean
     current: boolean
     added: boolean
+    lines: Array<[Vec2, Vec2]>
 
     constructor(content: string, articles: article[], size: Vec2, cellSize: Vec2, freq: number, loc: Vec2 ){
         this.content = content;
@@ -26,6 +27,7 @@ export class Word{
         this.selected = false;
         this.current = false;
         this.added = false;
+        this.lines = [];
     }
 
     remake(content?:string, size?: Vec2, cellSize?: Vec2, freq?: number, loc?: Vec2){

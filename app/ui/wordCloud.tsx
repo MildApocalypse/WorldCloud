@@ -31,17 +31,15 @@ export default function WordCloud({ clusters, setArticles }: {
     const angleRef = useRef<number>(0);
     const indexRef = useRef<number>(1);
     const addedWordsRef = useRef<Array<Word>>([]);
-    const gridRef = useRef<Array<Array<Word | number>>>([])
     const wordRef = useRef<Word>(null);
+    const gridRef = useRef<Array<Array<Word | number>>>([])
 
     const [addedWords, updateAddedWords] = useState<Word[]>([]);
-    const [size, setSize] = useState(new Vec2(0, 0)); //size of canvas element in pixels
-    const [cellSize, setCellSize] = useState(initialCellSize) //size of cells in grid in pixels
+    const [helpers, setHelpers] = useState(new Helpers())
 
-    const h = new Helpers();
-    h.setSizes(size, cellSize); //calculates and holds grid size/information and helper functions
+    const h = helpers;
     const dh = new DebugHelpers();
-    dh.setSizes(cellSize, h.gridSize);
+    dh.setSizes(h.cellSize, h.gridSize);
 
     const sorted = clusters.sort((a, b) => (b[1] - a[1]));
     const highest = sorted[0][1];
@@ -57,13 +55,10 @@ export default function WordCloud({ clusters, setArticles }: {
         let firstWord = preProcessedWords[0];
 
         if (firstWord && firstWord.cellSize.x > h.gridSize.x) {
-            const adjustCellSize = Math.floor(size.x / firstWord.cellSize.x)
-            console.log("firstword cellsize: %d, canvas size: %d, adjusted cellsize: %d", firstWord.cellSize.x, size.x, adjustCellSize)
-            h.setSizes(size, adjustCellSize);
+            const adjustCellSize = Math.floor(h.elementSize.x / firstWord.cellSize.x)
+            h.setSizes(h.elementSize, adjustCellSize);
             dh.setSizes(adjustCellSize, h.gridSize);
             h.remakeWord(firstWord);
-
-            setCellSize(adjustCellSize);
         }
 
         let wordPool: Word[] = [];
@@ -88,7 +83,6 @@ export default function WordCloud({ clusters, setArticles }: {
         firstWord = wordPool[0]
 
         h.fillGrid(firstWord);
-        gridRef.current = h.grid
 
         firstWord.added = true;
         if (firstWord.current) { wordRef.current = firstWord }
@@ -119,10 +113,7 @@ export default function WordCloud({ clusters, setArticles }: {
 
     //used to add one word at a time for debug purposes
     function addOne() {
-        const h = new Helpers();
-        const cellSize = Math.floor(size.x / gridRef.current.length)
-        h.setSizes(size, cellSize)
-        h.grid = gridRef.current
+        const h = helpers;
 
         if (h.grid.length === 0) {
             console.log('grid is not initialized');
@@ -164,18 +155,19 @@ export default function WordCloud({ clusters, setArticles }: {
             clearTimeout(resizeTimer);
             resizeTimer = setTimeout(() => {
                 console.log('res')
-                setCellSize(initialCellSize)
-                setSize(new Vec2(Math.max(canvas.offsetWidth, minSize), Math.max(canvas.offsetHeight, minSize)));
+                const next = new Helpers();
+                next.setSizes(new Vec2(Math.max(canvas.offsetWidth, minSize), Math.max(canvas.offsetHeight, minSize)), initialCellSize)
+                setHelpers(next);
             }, 100);
         });
         observer.observe(canvas);
-        
+        document.fonts.load(`400 16px ${WF.style.fontFamily}`)
         return () => observer.disconnect();
     }, [])
 
     useEffect(() => {
         const canvas = canvasRef.current;
-        if (!canvas || size.x === 0) return;
+        if (!canvas || helpers.elementSize.x === 0) return;
 
         let words: Word[] = []
 
@@ -192,13 +184,13 @@ export default function WordCloud({ clusters, setArticles }: {
         }
 
         addedWordsRef.current = makeWordCloud(words);
+        gridRef.current = h.grid;
         updateAddedWords(addedWordsRef.current)
-    }, [size])
+    }, [helpers])
 
     useEffect(() => {
         const canvas = canvasRef.current;
-        if (!canvas || size.x === 0) return;
-
+        if (!canvas || helpers.elementSize.x === 0) return;
         if (debug) {
             canvas.width = h.elementSize.x;
             canvas.height = h.elementSize.y;
@@ -209,65 +201,126 @@ export default function WordCloud({ clusters, setArticles }: {
         }
     }, [addedWords])
 
+    if (addedWords.length) {
+        h.buildLines(addedWords)
+    }
+
     return (
         <>
             <canvas
                 ref={canvasRef}
                 className='min-h-0 flex-1 w-full'
             />
-            <WordCloudHTML words={addedWords} width={h.elementSize.x} height={h.elementSize.y} h={h} handleClick={handleWordClick} />
+            <WordCloudHTML words={addedWords} h={h} handleClick={handleWordClick} />
+
             {stepDebug && <button
                 className="h-10 w-30 shrink-0 px-4 py-2 bg-blue-600 text-white rounded-md font-medium hover:bg-blue-700 active:bg-blue-800 transition-colors duration-200"
                 onClick={addOne}>
                 Add Word</button>}
+
         </>
     )
 }
 
-function WordCloudHTML({ words, width, height, h, handleClick }: {
+function WordCloudHTML({ words, h, handleClick }: {
     words: Word[],
-    width: number,
-    height: number,
     h: Helpers,
     handleClick: (word: Word) => void
 }) {
-    const ratio: Vec2 = new Vec2(width / h.gridSize.x, height / h.gridSize.y);
+    const ratio: Vec2 = new Vec2(h.elementSize.x / h.gridSize.x, h.elementSize.y / h.gridSize.y);
 
     function convert(word: Word): Vec2 {
-        // (X/2)%1 adds 0.5 if word is odd number, needed in order to find true middle
-        const xEven = 1 - word.cellSize.x % 2;
-        const yEven = 1 - word.cellSize.y % 2;
-        const x = ((word.location.x + xEven + (word.cellSize.x / 2) % 1) * ratio.x) - (word.size.x / 2);
-        const y = ((word.location.y + yEven + (word.cellSize.y / 2) % 1) * ratio.y) + (word.size.y / 2);
+        const xEven = word.cellSize.x % 2;
+        const yEven = word.cellSize.y % 2;
+        const x = ((word.location.x + 1 - xEven + (word.cellSize.x / 2) % 1) * ratio.x) - (word.size.x / 2);
+        const y = ((word.location.y + 1.5 - yEven + (word.cellSize.y / 2) % 1) * ratio.y) + (word.size.y / 2);
         return new Vec2(x, y);
     }
-    return (<>
-        {words.map((word, i) => {
-            const position = convert(word);
-            return (
-                <div key={word.content}
-                    className={clsx('word-fade')}
-                    style={{ animationDelay: `${i * 20}ms`, visibility: word.added ? 'visible' : 'hidden' }}>
-                    <button
-                        onClick={() => handleClick(word)}
-                        style={{
-                            position: 'absolute', left: position.x, top: height - position.y,
-                            fontSize: word.frequencyCategory * h.cellSize
-                        }}
-                        className={clsx(
-                            WF.className,
-                            `hover:underline overflow-hidden text-nowrap`,
-                            word.selected && 'opacity-50',
-                            word.current && 'opacity-100 underline',
-                        )}>
+    const defs: React.ReactNode[] = [];
+    const lines: React.ReactNode[] = [];
+    const buttons = words.map((word, i) => {
+        const position = convert(word);
+        if(word.added){
+            word.lines.forEach((line, j) =>{
+                const id = i.toString()+String.fromCharCode('a'.charCodeAt(0) + j)
+                let stroke = '#FCDDFF';
+                const x1 = line.start.x*ratio.x;
+                const x2 = line.end.x*ratio.x
+                const y1 = h.elementSize.y - line.start.y*ratio.y;
+                const y2 = h.elementSize.y - line.end.y*ratio.y;
+                let length = line.end.x - line.start.x;
 
-                        {word.content}
+                let fs = 0;
+                let fe = 0;
+                
+                if(line.horizontal){
+                    fs = line.startFalloff < h.horizontalLineFalloff? 0 : line.startFalloff/length;
+                    fe = line.endFalloff < h.horizontalLineFalloff? 0 : line.endFalloff/length;
+                }
+                else{
+                    length = line.end.y - line.start.y;
+                    fs = line.startFalloff < h.verticalLineFalloff? 0 : line.startFalloff/length;
+                    fe = line.endFalloff < h.verticalLineFalloff? 0 : line.endFalloff/length;
+                }
 
-                    </button>
-                </div>
-            )
+                const url = `fade-${id}`
+                defs.push(
+                    <linearGradient
+                    key={id}
+                    id={url}
+                    gradientUnits='userSpaceOnUse'
+                    x1={x1} x2={x2} y1={y1} y2={y2}
+                    >
+                        <stop offset={0}        stopColor={stroke} stopOpacity={fs? 0 : 1}/>
+                        <stop offset={fs}       stopColor={stroke} stopOpacity={1}/>
+                        <stop offset={1 - fe}   stopColor={stroke} stopOpacity={1}/>
+                        <stop offset={1}        stopColor={stroke} stopOpacity={fe? 0 : 1}/>
+                    </linearGradient>
+                )
+                stroke = `url(#${url})`;
+                lines.push(
+                    <line 
+                    key={id} x1={x1} x2={x2} y1={y1} y2={y2}
+                    stroke={stroke}
+                    strokeWidth={1}></line>
+                )
+            })
         }
-        )}
+        return (<div key={i}
+            className={clsx('word-fade')}
+            style={{ animationDelay: `${i * 20}ms`, visibility: word.added ? 'visible' : 'hidden' }}>
+            <button
+                onClick={() => handleClick(word)}
+                style={{
+                    position: 'absolute', left: position.x, top: h.elementSize.y - position.y,
+                    fontSize: word.frequencyCategory * h.cellSize
+                }}
+                className={clsx(
+                    WF.className,
+                    `hover:underline overflow-hidden text-nowrap`,
+                    word.selected && 'opacity-50',
+                    word.current && 'opacity-100 underline',
+                )}>
+
+                {word.content}
+
+            </button>
+        </div>
+        
+        )
+    })
+
+    return (<>
+        {buttons}
+        <svg
+            width={h.elementSize.x}
+            height={h.elementSize.y}
+            className="absolute inset-0 pointer-events-none"
+            aria-hidden="true"
+        >
+        {defs}
+        {lines}
+        </svg>
     </>)
 }
 
@@ -310,7 +363,6 @@ function squeeze(words: Word[], h: Helpers): [boolean, Word[]] {
     const maxFlatten = 0.5;
 
     const highest = words[0].frequencyCategory;
-    console.log("highest cells: %d, gridsize: %d", words[0].cellSize.x, h.gridSize.x)
     const lowest = words[words.length - 1].frequencyCategory;
 
     const area = words.reduce((a, word) => a + (word.cellSize.x * word.cellSize.y), 0);

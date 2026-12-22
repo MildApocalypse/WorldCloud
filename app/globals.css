@@ -21,13 +21,33 @@ html, body {
   to   { opacity: 1; }
 }
 
-@theme {
-  --color-title: #FEF4FF;
-  --color-border: #8F94E1;
-  --color-navbg: #0B0A0A
-}
-
 .word-fade {
   opacity: 0;
   animation: fade-in 400ms ease-out forwards;
 }
+
+@keyframes grow-x {
+  from {transform: scaleX(0);}
+  to {transform: scaleX(1);}
+}
+
+
+@keyframes grow-y {
+  from{transform: scaleY(0);}
+  to {transform: scaleY(1);}
+}
+
+.line-grow-x{ animation: grow-x 500ms ease-out both;}
+.line-grow-y{ animation: grow-y 500ms ease-out both;}
+
+@media (prefers-reduced-motion: reduce) {
+  .line-grow-x, .line-grow-y { animation: none; }
+}
+
+@theme {
+  --color-title: #FEF4FF;
+  --color-border: #8F94E1;
+  --color-navbg: #0B0A0A;
+  --color-links: #e1cfe3;
+}
+

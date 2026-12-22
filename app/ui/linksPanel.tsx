@@ -5,19 +5,20 @@ export default function LinksPanel({ articles, tabOpen}: {articles: article[], t
     
     return (
         <>
-            {articles.map((a) =>{
+            {articles.map((a, i) =>{
                 const domainString = getDomain(a.url);
                 let favicon = null;
                 if(domainString) favicon = getFaviconUrl(domainString);
                 return(
                     <div key={a.title} className="py-1 
                     max-md:max-w-[85vw] max-md:shrink-0 max-md:min-w-75 
-                    md:py-5">
+                    md:py-5 word-fade"
+                    style={{animationDelay: `${i*100}ms`}}>
                         <div className="block">
                             <a 
                                 href={a.url} 
                                 target={tabOpen? "_blank" : undefined} rel={tabOpen? "noopener noreferrer" : undefined} 
-                                className="hover:underline font-[Arial] text-[14px] md:text-[18px]">
+                                className="hover:underline font-[Arial] text-links text-[14px] md:text-[18px]">
                                 
                                 {a.imageUrl && <img 
                                     src={a.imageUrl} 
@@ -26,7 +27,7 @@ export default function LinksPanel({ articles, tabOpen}: {articles: article[], t
                                         img.onerror = null
                                         img.src = "/images/no-thumb.png"}} 
                                     alt="" 
-                                    className="float-left mr-3 w-18 md:w-24" 
+                                    className="float-left mr-3 w-18 md:w-24 h-10 md:h-14" 
                                     loading="lazy">
                                 </img>}
                                 {a.title}

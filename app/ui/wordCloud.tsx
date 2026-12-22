@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import AnimWord from './animWord';
 import { Word } from '@/app/lib/classes/word';
 import { incrementAngle } from '@/app/lib/utils';
 import Vec2 from 'victor';
@@ -211,7 +212,7 @@ export default function WordCloud({ clusters, setArticles }: {
                 ref={canvasRef}
                 className='min-h-0 flex-1 w-full'
             />
-            <WordCloudHTML words={addedWords} h={h} handleClick={handleWordClick} />
+            <WordCloudHTML words={addedWords} h={h} handleClick={handleWordClick}/>
 
             {stepDebug && <button
                 className="h-10 w-30 shrink-0 px-4 py-2 bg-blue-600 text-white rounded-md font-medium hover:bg-blue-700 active:bg-blue-800 transition-colors duration-200"
@@ -222,12 +223,20 @@ export default function WordCloud({ clusters, setArticles }: {
     )
 }
 
-function WordCloudHTML({ words, h, handleClick }: {
+function WordCloudHTML({ words, h, handleClick}: {
     words: Word[],
     h: Helpers,
     handleClick: (word: Word) => void
 }) {
+    const [animate, setAnimate] = useState(true);
+    const introDoneHandler = (i: number, length: number) => {
+        if(i === length){
+            setAnimate(false);
+        }
+    }
+
     const ratio: Vec2 = new Vec2(h.elementSize.x / h.gridSize.x, h.elementSize.y / h.gridSize.y);
+    const mid = h.elementSize.y / 2;
 
     function convert(word: Word): Vec2 {
         const xEven = word.cellSize.x % 2;
@@ -238,54 +247,62 @@ function WordCloudHTML({ words, h, handleClick }: {
     }
     const defs: React.ReactNode[] = [];
     const lines: React.ReactNode[] = [];
-    const buttons = words.map((word, i) => {
+    const addedWords = words.filter((word) => { return word.added })
+
+    const buttons = addedWords.map((word, i) => {
         const position = convert(word);
-        if(word.added){
-            word.lines.forEach((line, j) =>{
-                const id = i.toString()+String.fromCharCode('a'.charCodeAt(0) + j)
-                let stroke = '#FCDDFF';
-                const x1 = line.start.x*ratio.x;
-                const x2 = line.end.x*ratio.x
-                const y1 = h.elementSize.y - line.start.y*ratio.y;
-                const y2 = h.elementSize.y - line.end.y*ratio.y;
-                let length = line.end.x - line.start.x;
+        word.lines.forEach((line, j) => {
+            const id = i.toString() + String.fromCharCode('a'.charCodeAt(0) + j)
+            let stroke = '#FCDDFF';
+            const x1 = line.start.x * ratio.x;
+            const x2 = line.end.x * ratio.x
+            const y1 = h.elementSize.y - line.start.y * ratio.y;
+            const y2 = h.elementSize.y - line.end.y * ratio.y;
+            let length = line.end.x - line.start.x;
 
-                let fs = 0;
-                let fe = 0;
-                
-                if(line.horizontal){
-                    fs = line.startFalloff < h.horizontalLineFalloff? 0 : line.startFalloff/length;
-                    fe = line.endFalloff < h.horizontalLineFalloff? 0 : line.endFalloff/length;
-                }
-                else{
-                    length = line.end.y - line.start.y;
-                    fs = line.startFalloff < h.verticalLineFalloff? 0 : line.startFalloff/length;
-                    fe = line.endFalloff < h.verticalLineFalloff? 0 : line.endFalloff/length;
-                }
+            let fs = 0;
+            let fe = 0;
 
-                const url = `fade-${id}`
-                defs.push(
-                    <linearGradient
+            if (line.horizontal) {
+                fs = line.startFalloff < h.horizontalLineFalloff ? 0 : line.startFalloff / length;
+                fe = line.endFalloff < h.horizontalLineFalloff ? 0 : line.endFalloff / length;
+            }
+            else {
+                length = line.end.y - line.start.y;
+                fs = line.startFalloff < h.verticalLineFalloff ? 0 : line.startFalloff / length;
+                fe = line.endFalloff < h.verticalLineFalloff ? 0 : line.endFalloff / length;
+            }
+
+            const url = `fade-${id}`
+            defs.push(
+                <linearGradient
                     key={id}
                     id={url}
                     gradientUnits='userSpaceOnUse'
                     x1={x1} x2={x2} y1={y1} y2={y2}
-                    >
-                        <stop offset={0}        stopColor={stroke} stopOpacity={fs? 0 : 1}/>
-                        <stop offset={fs}       stopColor={stroke} stopOpacity={1}/>
-                        <stop offset={1 - fe}   stopColor={stroke} stopOpacity={1}/>
-                        <stop offset={1}        stopColor={stroke} stopOpacity={fe? 0 : 1}/>
-                    </linearGradient>
-                )
-                stroke = `url(#${url})`;
-                lines.push(
-                    <line 
+                >
+                    <stop offset={0} stopColor={stroke} stopOpacity={fs ? 0 : 1} />
+                    <stop offset={fs} stopColor={stroke} stopOpacity={1} />
+                    <stop offset={1 - fe} stopColor={stroke} stopOpacity={1} />
+                    <stop offset={1} stopColor={stroke} stopOpacity={fe ? 0 : 1} />
+                </linearGradient>
+            )
+            stroke = `url(#${url})`;
+            const midDiff = mid - (y1 + y2) / 2
+            const side = Math.sign(midDiff);
+
+            lines.push(
+                <line
                     key={id} x1={x1} x2={x2} y1={y1} y2={y2}
                     stroke={stroke}
-                    strokeWidth={1}></line>
-                )
-            })
-        }
+                    strokeWidth={1}
+                    className={animate ? line.horizontal ? 'line-grow-x' : 'line-grow-y' : undefined}
+                    style={{
+                        transformOrigin: line.horizontal ? `${(x1 + x2) / 2}px ${(y1 + y2) / 2}px` : (side + 1) ? `${x1}px ${y1}px` : `${x1}px ${y2}px`,
+                        animationDelay: `${Math.abs(midDiff) / 10 * 20}ms`
+                    }}></line>
+            )
+        })
         return (<div key={i}
             className={clsx('word-fade')}
             style={{ animationDelay: `${i * 20}ms`, visibility: word.added ? 'visible' : 'hidden' }}>
@@ -302,11 +319,16 @@ function WordCloudHTML({ words, h, handleClick }: {
                     word.current && 'opacity-100 underline',
                 )}>
 
-                {word.content}
+                <AnimWord
+                    text={word.content}
+                    delay={i * 20}
+                    play={animate}
+                    onDone={(() => { introDoneHandler(i, addedWords.length-1) })}
+                />
 
             </button>
         </div>
-        
+
         )
     })
 
@@ -318,8 +340,8 @@ function WordCloudHTML({ words, h, handleClick }: {
             className="absolute inset-0 pointer-events-none"
             aria-hidden="true"
         >
-        {defs}
-        {lines}
+            {defs}
+            {lines}
         </svg>
     </>)
 }

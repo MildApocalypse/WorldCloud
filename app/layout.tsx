@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import bg from "@/public/images/bg.avif"
+import bg from "@/public/images/bg.webp"
 import "./globals.css"
 import Link from "next/link";
 import { SS4 } from "./ui/fonts";

@@ -46,8 +46,10 @@ html, body {
 
 @theme {
   --color-title: #FEF4FF;
+  --color-selected: #201f2c;
   --color-border: #8F94E1;
   --color-navbg: #0B0A0A;
   --color-links: #e1cfe3;
+  --color-highlight: #dabfde;
 }
 

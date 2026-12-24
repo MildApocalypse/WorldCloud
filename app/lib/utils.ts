@@ -9,7 +9,7 @@ import { Term } from "./types";
 export function getRange(center: number, length: number): [number, number]{
     const i = Math.floor(center);
     const span = length/2;
-    return [i-Math.ceil(span)+1, i+Math.floor(span)];
+    return [i-Math.ceil(span), i+Math.ceil(span)];
 }
 
 /**

@@ -1,6 +1,7 @@
 import Vec2 from 'victor'
 import { getRange } from '../utils'
 import { article } from '../types'
+import { decorLine } from './decorline'
 export class Word{
     content: string
     articles: article[]
@@ -13,7 +14,7 @@ export class Word{
     selected: boolean
     current: boolean
     added: boolean
-    lines: Array<[Vec2, Vec2]>
+    lines: Array<decorLine>
 
     constructor(content: string, articles: article[], size: Vec2, cellSize: Vec2, freq: number, loc: Vec2 ){
         this.content = content;
@@ -28,6 +29,8 @@ export class Word{
         this.current = false;
         this.added = false;
         this.lines = [];
+
+        this.adjustCellsize();
     }
 
     remake(content?:string, size?: Vec2, cellSize?: Vec2, freq?: number, loc?: Vec2){
@@ -35,12 +38,17 @@ export class Word{
         if(size) this.size = size;
         if(cellSize) this.cellSize = cellSize;
         if(freq) this.frequencyCategory = freq;
-        if(loc){this.move(loc)}
+        if(loc){this.move(loc)}else{this.move(this.location)}
+    }
+
+    adjustCellsize(){
+        this.cellSize = new Vec2(this.xSpan[1] - this.xSpan[0], this.ySpan[1] - this.ySpan[0])
     }
 
     move(vector: Vec2){
         this.location = vector;
         this.xSpan = getRange(this.location.x, this.cellSize.x);
         this.ySpan = getRange(this.location.y, this.cellSize.y);
+        this.adjustCellsize();
     }
 }

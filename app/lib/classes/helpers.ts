@@ -92,10 +92,10 @@ export class Helpers {
      * @returns a set of all hits and whether there are any hits on opposite sides of the word.
      */
     checkCollision(word: Word, cardinal: Direction): SideTests {
-        const p1 = new Vec2(word.xSpan[0], word.ySpan[1])
-        const p2 = new Vec2(word.xSpan[1], word.ySpan[1])
-        const p3 = new Vec2(word.xSpan[0], word.ySpan[0])
-        const p4 = new Vec2(word.xSpan[1], word.ySpan[0])
+        const p1 = new Vec2(word.xSpan[0], word.ySpan[1]) //top left
+        const p2 = new Vec2(word.xSpan[1], word.ySpan[1]) //top right
+        const p3 = new Vec2(word.xSpan[0], word.ySpan[0]) //bottom left
+        const p4 = new Vec2(word.xSpan[1], word.ySpan[0]) //bottom right
 
         if(!this.checkBounds(word)){
             console.log ("word (%s) out of bounds: gridsize %d, wordsize: %d, wordl: %d, wordr: %d",
@@ -109,12 +109,12 @@ export class Helpers {
         let side1: Set<Word>;
         let side2: Set<Word>;
         if (cardinal < Direction.LEFT) {
-            side1 = this.testGrid(p1, p2);
-            side2 = this.testGrid(p3, p4);
+            side1 = this.testGrid(p1, p2); //top edge
+            side2 = this.testGrid(p3, p4); //bottom edge
         }
         else {
-            side1 = this.testGrid(p1, p3);
-            side2 = this.testGrid(p2, p4);
+            side1 = this.testGrid(p1, p3); //left edge
+            side2 = this.testGrid(p2, p4); //right edge
         }
         const collisions = side1.union(side2);
 
@@ -142,12 +142,12 @@ export class Helpers {
      * @returns amount of overlap (x, y) as well as which side the overlap is on(z, w) (0 = left/down, 1 = right/up)
      */
     findOverlap(word1: Word, word2: Word, direction: Vec2): Vec4 | null {
-
+        
         const difference = word1.location.clone().subtract(word2.location)
         const x = Math.sign(direction.x) > 0 ? word2.xSpan[1] + 1 - word1.xSpan[0] : word1.xSpan[1] - (word2.xSpan[0] - 1);
         const y = Math.sign(direction.y) > 0 ? word2.ySpan[1] + 1 - word1.ySpan[0] : word1.ySpan[1] - (word2.ySpan[0] - 1);
 
-        if (x > 0 && x < word1.cellSize.x + word2.cellSize.x && y > 0 && y < word1.cellSize.y + word2.cellSize.y) {
+        if (x >= 0 && x <= word1.cellSize.x + word2.cellSize.x + 1 && y >= 0 && y <= word1.cellSize.y + word2.cellSize.y + 1) {
 
             const overSidex = Math.max(0, Math.sign(difference.x))
             const overSidey = Math.max(0, Math.sign(difference.y))
@@ -256,8 +256,8 @@ export class Helpers {
         
         for (let i = xStart; i <= xEnd; ++i) {
             for (let j = yStart; j <= yEnd; ++j) {
-                const index = this.grid[i][this.gridSize.y - 1 - j];
-                if (typeof (index) != 'number') {
+                const index = this.grid[i]?.[this.gridSize.y - 1 - j];
+                if (index && typeof (index) != 'number') {
                     hits.add(index)
                 }
             }
@@ -269,11 +269,11 @@ export class Helpers {
      * @param word 
      */
     fillGrid(word: Word) {
-        for (let i = 0; i < word.cellSize.x; ++i) {
-            for (let j = 0; j < word.cellSize.y; ++j) {
+        for (let i = 0; i <= word.cellSize.x; ++i) {
+            for (let j = 0; j <= word.cellSize.y; ++j) {
                 const x = word.xSpan[0] + i;
                 const y = word.ySpan[0] + j;
-                if(x >= 0 && x < this.gridSize.x - 1 && y >= 0 && y < this.gridSize.y -1)
+                if(x >= 0 && x < this.gridSize.x && y >= 0 && y < this.gridSize.y)
                 this.grid[x][this.gridSize.y - y - 1] = word; //want 0,0 to be bottom left for ease of use
             }
         }

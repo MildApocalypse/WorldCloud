@@ -12,7 +12,10 @@ export default function WordCloudHTML({ words, h, handleClick}: {
     h: Helpers,
     handleClick: (word: Word) => void
 }) {
+
     const [animate, setAnimate] = useState(true);
+    const [hovered, setHovered] = useState<number | null>(null)
+
     const introDoneHandler = (i: number, length: number) => {
         if(i === length){
             setAnimate(false);
@@ -21,6 +24,7 @@ export default function WordCloudHTML({ words, h, handleClick}: {
 
     const ratio: Vec2 = new Vec2(h.elementSize.x / h.gridSize.x, h.elementSize.y / h.gridSize.y);
     const mid = h.elementSize.y / 2;
+    const highlightMargin = 5
 
     function convert(word: Word): Vec4 {
         const x = word.xSpan[0]*ratio.x;
@@ -30,6 +34,7 @@ export default function WordCloudHTML({ words, h, handleClick}: {
         return {x:x, y:y, z:w, w:h}
     }
     const defs: React.ReactNode[] = [];
+    const boxes: React.ReactNode[] = [];
     const lines: React.ReactNode[] = [];
     const addedWords = words.filter((word) => { return word.added })
 
@@ -87,7 +92,39 @@ export default function WordCloudHTML({ words, h, handleClick}: {
                     }}></line>
             )
         })
+        const url = `grad-${i}`;
+        const falloff =  h.verticalLineFalloff*ratio.y
+        const x = position.x + highlightMargin;
+        const y = h.elementSize.y - (position.y - highlightMargin + (word.top?falloff : 0));
+        const width = position.z - highlightMargin*2;
+        const height = position.w + ((word.top || word.bottom)? falloff : 0) - highlightMargin*2;
+        if(word.bottom || word.top){
+            defs.push(
+                <linearGradient
+                key={i}
+                id={url}
+                gradientUnits='userSpaceOnUse'
+                x1={x} x2={x} y1={y} y2={y+height}
+                >
+                    <stop offset={0}   style={{ stopColor: 'var(--color-highlight)' }} stopOpacity={word.top ? 0 : 1} />
+                    <stop offset={0.3} style={{ stopColor: 'var(--color-highlight)' }} stopOpacity={1} />
+                    <stop offset={0.7} style={{ stopColor: 'var(--color-highlight)' }} stopOpacity={1} />
+                    <stop offset={1}   style={{ stopColor: 'var(--color-highlight)' }} stopOpacity={word.bottom ? 0 : 1} />
+                </linearGradient>
+            )
+        }
+        boxes.push(
+        <rect
+            key ={i} 
+            x={x} y={y} width={width} height={height}
+            fill={(word.top || word.bottom)? `url(#${url})` : "var(--color-highlight)"}
+            style={{ opacity: hovered === i? 0.8:0}}
+        ></rect>
+        )
         return (<div key={i}
+            onMouseEnter={() => setHovered(i)}
+            onMouseLeave={() => setHovered(null)}
+
             className={clsx('word-fade')}
             style={{ animationDelay: `${i * 20}ms`, visibility: word.added ? 'visible' : 'hidden' }}>
             <button
@@ -98,7 +135,7 @@ export default function WordCloudHTML({ words, h, handleClick}: {
                 }}
                 className={clsx(
                     WF.className,
-                    `hover:text-selected hover:bg-highlight overflow-hidden text-nowrap`,
+                    `hover:text-selected overflow-hidden text-nowrap`,
                     word.selected && 'opacity-50',
                     word.current && 'text-selected bg-highlight opacity-100 underline',
                 )}>
@@ -117,7 +154,6 @@ export default function WordCloudHTML({ words, h, handleClick}: {
     })
 
     return (<>
-        {buttons}
         <svg
             width={h.elementSize.x}
             height={h.elementSize.y}
@@ -126,6 +162,8 @@ export default function WordCloudHTML({ words, h, handleClick}: {
         >
             {defs}
             {lines}
+            {boxes}
         </svg>
+        {buttons}
     </>)
 }

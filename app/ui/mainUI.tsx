@@ -17,7 +17,7 @@ export default function MainUI({clusters}: {clusters: [string, number, article[]
             <div className="px-5 pt-3 flex flex-col w-full
             max-md:flex-1 max-md:min-h-0
             md:h-full md:w-4/5">
-                <h1 className={`${SS4.className} text-title text-[50px] opacity-67 md:text-[100px] pt-5 md:pt-0 h-7 md:h-30`}>World Cloud</h1>
+                <h1 className={`${SS4.className} text-title text-[50px] opacity-67 md:text-[100px] pt-5 md:pt-0 h-23 md:h-30`}>World Cloud</h1>
                 <div className="relative min-h-0 flex flex-col flex-1 overflow-hidden">
                     <WordCloud clusters={clusters} setArticles={setArticles}/>
                 </div>

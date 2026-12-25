@@ -11,10 +11,12 @@ export class Word{
     location: Vec2 //cell coordinates
     xSpan: [number, number] //0 - left, 1 - right
     ySpan: [number, number] //0 - bottom, 1 - top
-    selected: boolean
-    current: boolean
-    added: boolean
-    lines: Array<decorLine>
+    selected: boolean //has been selected now or previously
+    current: boolean //is currently selected
+    added: boolean //added to the word cloud
+    lines: Array<decorLine> // decorative lines around the word
+    top: boolean //if word is at top of word cloud
+    bottom: boolean //if word is at bottom of word cloud
 
     constructor(content: string, articles: article[], size: Vec2, cellSize: Vec2, freq: number, loc: Vec2 ){
         this.content = content;
@@ -29,6 +31,8 @@ export class Word{
         this.current = false;
         this.added = false;
         this.lines = [];
+        this.top = false;
+        this.bottom = false;
 
         this.adjustCellsize();
     }

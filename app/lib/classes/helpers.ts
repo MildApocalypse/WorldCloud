@@ -9,12 +9,14 @@ const WFSize = 300;
 export class Helpers {
     grid: Array<Array<Word | number>>
     gridSize: Vec2;
+    gridMargin: number;
     elementSize: Vec2;
     cellSize: number
     horizontalLineFalloff: number
     verticalLineFalloff: number
 
     constructor() {
+        this.gridMargin = 3;
         this.gridSize = new Vec2(0, 0);
         this.elementSize = new Vec2(0, 0);
         this.cellSize = 0;
@@ -219,7 +221,7 @@ export class Helpers {
      */
     checkBounds(word: Word): boolean {
         if (word.xSpan[1] >= this.gridSize.x || word.xSpan[0] < 0
-            || word.ySpan[1] >= this.gridSize.y || word.ySpan[0] < 0) {
+            || word.ySpan[1] >= this.gridSize.y - this.gridMargin || word.ySpan[0] < 0 + this.gridMargin) {
             return false;
         }
         return true;
@@ -293,6 +295,8 @@ export class Helpers {
 
         sortedWords.forEach((word)=>{
             word.lines = [];
+            word.top = false;
+            word.bottom = false;
             if(word.ySpan[0] !== lowest){
                 const line: decorLine = new decorLine(new Vec2(word.xSpan[0], word.ySpan[0]), new Vec2(word.xSpan[1]+1, word.ySpan[0]), true)
                 const f = this.checkLineCollision([line.start, line.end], this.horizontalLineFalloff)
@@ -300,6 +304,7 @@ export class Helpers {
                 word.lines.push(line)
             }
             else{
+                word.bottom = true;
                 word.lines.push(new decorLine(new Vec2(word.xSpan[0], word.ySpan[0]), new Vec2(word.xSpan[0], word.ySpan[1]+1), false, this.verticalLineFalloff, 0))
                 word.lines.push(new decorLine(new Vec2(word.xSpan[1]+1, word.ySpan[0]), new Vec2(word.xSpan[1]+1, word.ySpan[1]+1), false, this.verticalLineFalloff, 0))
             }
@@ -310,6 +315,7 @@ export class Helpers {
                 word.lines.push(line)
             }
             else{
+                word.top = true;
                 word.lines.push(new decorLine(new Vec2(word.xSpan[0], word.ySpan[0]), new Vec2(word.xSpan[0], word.ySpan[1]+1), false, 0, this.verticalLineFalloff))
                 word.lines.push(new decorLine(new Vec2(word.xSpan[1]+1, word.ySpan[0]), new Vec2(word.xSpan[1]+1, word.ySpan[1]+1), false, 0, this.verticalLineFalloff))
             }

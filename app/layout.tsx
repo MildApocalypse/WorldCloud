@@ -17,13 +17,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="h-full flex flex-col isolate">
+      <body className="relative h-full flex flex-col isolate">
         <Image
           src={bg}
           alt=""
           fill
           priority
           sizes="100vw"
+          unoptimized
           className="fixed inset-0 -z-10 object-cover opacity-50"
         />
         <div className={`h-9 flex border-b-2 border-b-border bg-navbg
